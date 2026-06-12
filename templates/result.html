@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Results · Emotion Music AI</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🎵</span>
+        <span class="logo-text">Emotion<strong>Music</strong></span>
+      </div>
+      <a href="/" class="btn-back">← Back to Camera</a>
+    </div>
+  </header>
+
+  <main class="result-page">
+
+    <div class="result-hero">
+      <p class="result-eyebrow">Detected Emotion</p>
+      <h1 class="result-emotion" id="resultEmotion">{{ emotion or "Neutral" }}</h1>
+      <span class="result-emoji" id="resultEmoji">😐</span>
+    </div>
+
+    <div class="result-table-wrap">
+      <h2 class="result-subtitle">Recommended Songs</h2>
+
+      {% if songs %}
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Track</th>
+            <th>Artist</th>
+            <th>Album</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for song in songs %}
+          <tr>
+            <td class="track-num">{{ loop.index }}</td>
+            <td class="track-name">{{ song.Name }}</td>
+            <td class="track-artist">{{ song.Artist }}</td>
+            <td class="track-album">{{ song.Album }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🎵</div>
+        <p>No songs found for this emotion.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="result-actions">
+      <a href="/" class="btn-primary">🎥 Detect Again</a>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>Built with TensorFlow · OpenCV · Flask</p>
+  </footer>
+
+  <script>
+    const EMOTION_META = {
+      Angry:     { emoji: "😡", color: "#FF4757" },
+      Disgusted: { emoji: "🤢", color: "#7C83FD" },
+      Fearful:   { emoji: "😨", color: "#778CA3" },
+      Happy:     { emoji: "😄", color: "#FFC312" },
+      Neutral:   { emoji: "😐", color: "#48DBFB" },
+      Sad:       { emoji: "😢", color: "#54A0FF" },
+      Surprised: { emoji: "😲", color: "#FF9F43" },
+    };
+
+    const emotion = document.getElementById("resultEmotion").textContent.trim();
+    const meta = EMOTION_META[emotion] || EMOTION_META["Neutral"];
+    document.getElementById("resultEmoji").textContent = meta.emoji;
+    document.getElementById("resultEmotion").style.color = meta.color;
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

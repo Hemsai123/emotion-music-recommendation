@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MoodTune AI – Emotion Music Recommender</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- ══════════════════════════ HEADER ══════════════════════════ -->
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="logo-mark">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="13" stroke="var(--accent)" stroke-width="1.5"/>
+        <path d="M10 19V9l12 5-12 5z" fill="var(--accent)"/>
+      </svg>
+    </div>
+    <span class="logo-txt">MoodTune <span class="logo-ai">AI</span></span>
+  </div>
+
+  <div class="hdr-center">
+    <div class="live-badge" id="liveBadge">
+      <span class="live-dot"></span>
+      <span>LIVE</span>
+    </div>
+  </div>
+
+  <div class="hdr-right">
+    <!-- Theme toggle -->
+    <button class="icon-btn" id="themeToggle" title="Toggle dark/light mode" aria-label="Toggle theme">
+      <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+    <!-- Screenshot capture -->
+    <button class="icon-btn" id="captureBtn" title="Save snapshot" aria-label="Capture frame">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+    </button>
+    <!-- Fullscreen -->
+    <button class="icon-btn" id="fullscreenBtn" title="Fullscreen" aria-label="Fullscreen">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+        <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<!-- ══════════════════════════ HERO BANNER ══════════════════════════ -->
+<div class="hero-band" id="heroBand">
+  <div class="hero-emotion-pill" id="heroPill">
+    <span id="heroEmoji">😐</span>
+    <span id="heroEmoLabel">Detecting your mood…</span>
+  </div>
+  <div class="hero-waveform" id="heroWave" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span>
+  </div>
+</div>
+
+<!-- ══════════════════════════ MAIN LAYOUT ══════════════════════════ -->
+<main class="workspace">
+
+  <!-- ── LEFT COLUMN ── -->
+  <div class="col-left">
+
+    <!-- Camera panel -->
+    <div class="card cam-card" id="camCard">
+      <div class="card-head">
+        <span class="card-label">
+          <span class="pulse-ring"></span>
+          Camera Feed
+        </span>
+        <span class="fps-badge" id="fpsBadge">— FPS</span>
+      </div>
+      <div class="video-box" id="videoBox">
+        <img id="camFeed"
+             src="{{ url_for('video_feed') }}"
+             alt="Live camera"
+             class="cam-img"
+             onerror="onCamError()"/>
+        <div class="cam-error-overlay" id="camError">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+          <p>Camera unavailable</p>
+          <small>Check browser permissions</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Probability radar -->
+    <div class="card radar-card">
+      <div class="card-head">
+        <span class="card-label">Emotion Confidence</span>
+        <span class="card-hint" id="confHint">—</span>
+      </div>
+      <div class="radar-bars" id="radarBars">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <!-- Session stats -->
+    <div class="card stats-card">
+      <div class="card-head">
+        <span class="card-label">Session Stats</span>
+        <span class="uptime" id="uptime">0:00</span>
+      </div>
+      <div class="stats-grid" id="statsGrid">
+        <!-- filled by JS -->
+      </div>
+      <div class="dominant-row">
+        <span class="dom-label">Dominant mood</span>
+        <span class="dom-value" id="domVal">—</span>
+      </div>
+    </div>
+
+  </div><!-- /col-left -->
+
+  <!-- ── RIGHT COLUMN ── -->
+  <div class="col-right">
+
+    <!-- Song list panel -->
+    <div class="card songs-card" id="songsCard">
+      <div class="card-head">
+        <span class="card-label" id="songCardLabel">🎵 Recommendations</span>
+        <div class="head-actions">
+          <button class="pill-btn" id="shuffleBtn" title="Shuffle playlist">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+              <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+            </svg>
+            Shuffle
+          </button>
+          <span class="track-count" id="trackCount">0 tracks</span>
+        </div>
+      </div>
+
+      <!-- Search filter -->
+      <div class="search-bar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="songSearch" placeholder="Filter songs…" autocomplete="off" spellcheck="false"/>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="emptySongs">
+        <div class="empty-icon">🎧</div>
+        <p>Songs appear once your face is detected</p>
+        <small>Make sure you're in frame with good lighting</small>
+      </div>
+
+      <!-- Song list -->
+      <ul class="song-list" id="songList" role="list"></ul>
+
+    </div><!-- /songs-card -->
+
+    <!-- Mood history timeline -->
+    <div class="card timeline-card">
+      <div class="card-head">
+        <span class="card-label">Mood History</span>
+        <button class="pill-btn" id="clearHistoryBtn">Clear</button>
+      </div>
+      <div class="timeline" id="moodTimeline">
+        <p class="timeline-empty">Mood changes will appear here…</p>
+      </div>
+    </div>
+
+  </div><!-- /col-right -->
+
+</main>
+
+<!-- ══════════════════════════ TOAST ══════════════════════════ -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ══════════════════════════ SNAPSHOT MODAL ══════════════════════════ -->
+<div class="modal-backdrop" id="snapModal" style="display:none">
+  <div class="modal">
+    <div class="modal-head">
+      <span>Snapshot Saved</span>
+      <button class="icon-btn" id="closeSnap" aria-label="Close">✕</button>
+    </div>
+    <canvas id="snapCanvas" class="snap-preview"></canvas>
+    <div class="modal-actions">
+      <a id="snapDownload" class="pill-btn pill-btn--accent" download="moodtune_snapshot.png">Download</a>
+      <button class="pill-btn" id="closeSnap2">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SCRIPTS ══════════════════════════ -->
+<script>
+/* ══════════════════════════════════════════════════════════
+   MoodTune AI  –  Frontend controller
+══════════════════════════════════════════════════════════ */
+
+// ── Emotion meta ──────────────────────────────────────────
+const EM = {
+  Angry:     { emoji:"😡", color:"#FF4757", bg:"rgba(255,71,87,.12)"   },
+  Disgusted: { emoji:"🤢", color:"#A29BFE", bg:"rgba(162,155,254,.12)" },
+  Fearful:   { emoji:"😨", color:"#636E72", bg:"rgba(99,110,114,.12)"  },
+  Happy:     { emoji:"😄", color:"#FFC312", bg:"rgba(255,195,18,.12)"  },
+  Neutral:   { emoji:"😐", color:"#74B9FF", bg:"rgba(116,185,255,.12)" },
+  Sad:       { emoji:"😢", color:"#54A0FF", bg:"rgba(84,160,255,.12)"  },
+  Surprised: { emoji:"😲", color:"#FF9F43", bg:"rgba(255,159,67,.12)"  },
+};
+const LABELS = ["Angry","Disgusted","Fearful","Happy","Neutral","Sad","Surprised"];
+
+// ── State ─────────────────────────────────────────────────
+let currentEmotion = "Neutral";
+let allSongs = [];
+let filteredSongs = [];
+let lastFrameTime = Date.now();
+let fpsHistory = [];
+let moodHistory = [];        // [{time, emotion}]
+let sessionStart = Date.now();
+let shuffled = false;
+
+// ── DOM refs ──────────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const heroPill    = $("heroPill");
+const heroEmoji   = $("heroEmoji");
+const heroLabel   = $("heroEmoLabel");
+const heroBand    = $("heroBand");
+const heroWave    = $("heroWave");
+const radarBars   = $("radarBars");
+const songList    = $("songList");
+const emptySongs  = $("emptySongs");
+const trackCount  = $("trackCount");
+const songSearch  = $("songSearch");
+const moodTimeline= $("moodTimeline");
+const statsGrid   = $("statsGrid");
+const domVal      = $("domVal");
+const uptime      = $("uptime");
+const confHint    = $("confHint");
+const fpsBadge    = $("fpsBadge");
+const toast       = $("toast");
+
+// ── Theme ─────────────────────────────────────────────────
+let isDark = true;
+$("themeToggle").addEventListener("click", () => {
+  isDark = !isDark;
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  const icon = $("themeIcon");
+  icon.innerHTML = isDark
+    ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+    : '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+  showToast(isDark ? "Dark mode on" : "Light mode on");
+});
+
+// ── Fullscreen ────────────────────────────────────────────
+$("fullscreenBtn").addEventListener("click", () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+});
+
+// ── Snapshot ──────────────────────────────────────────────
+$("captureBtn").addEventListener("click", () => {
+  const img = $("camFeed");
+  const canvas = $("snapCanvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = img.naturalWidth || img.clientWidth;
+  canvas.height = img.naturalHeight || img.clientHeight;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  // Watermark
+  ctx.fillStyle = "rgba(0,0,0,.55)";
+  ctx.fillRect(0, canvas.height - 32, canvas.width, 32);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 13px Inter, sans-serif";
+  ctx.fillText(`MoodTune AI · ${currentEmotion} · ${new Date().toLocaleTimeString()}`, 10, canvas.height - 10);
+  const url = canvas.toDataURL("image/png");
+  $("snapDownload").href = url;
+  $("snapModal").style.display = "flex";
+});
+["closeSnap","closeSnap2"].forEach(id => $(id).addEventListener("click", () => {
+  $("snapModal").style.display = "none";
+}));
+
+// ── Search / Filter ───────────────────────────────────────
+songSearch.addEventListener("input", () => {
+  const q = songSearch.value.toLowerCase();
+  filteredSongs = allSongs.filter(s =>
+    (s.Name||"").toLowerCase().includes(q) ||
+    (s.Artist||"").toLowerCase().includes(q) ||
+    (s.Album||"").toLowerCase().includes(q)
+  );
+  renderSongs(filteredSongs);
+});
+
+// ── Shuffle ───────────────────────────────────────────────
+$("shuffleBtn").addEventListener("click", () => {
+  const arr = [...filteredSongs];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  filteredSongs = arr;
+  renderSongs(filteredSongs);
+  showToast("Playlist shuffled ✓");
+});
+
+// ── Clear history ─────────────────────────────────────────
+$("clearHistoryBtn").addEventListener("click", () => {
+  moodHistory = [];
+  moodTimeline.innerHTML = '<p class="timeline-empty">Mood changes will appear here…</p>';
+  showToast("History cleared");
+});
+
+// ── Camera error ──────────────────────────────────────────
+function onCamError() {
+  $("camFeed").style.display = "none";
+  $("camError").style.display = "flex";
+  $("liveBadge").classList.add("live-badge--off");
+}
+
+// ══════════════════════════════════════════════════════════
+//  RENDER functions
+// ══════════════════════════════════════════════════════════
+
+function applyEmotionTheme(emotion) {
+  const meta = EM[emotion] || EM.Neutral;
+  const root = document.documentElement;
+  root.style.setProperty("--accent", meta.color);
+  root.style.setProperty("--accent-bg", meta.bg);
+  heroBand.style.background = `linear-gradient(135deg, ${meta.bg} 0%, transparent 60%)`;
+  heroPill.style.borderColor = meta.color;
+  heroPill.style.color = meta.color;
+  heroEmoji.textContent = meta.emoji;
+  heroLabel.textContent = emotion;
+
+  // Animate waveform bars
+  const bars = heroWave.querySelectorAll("span");
+  bars.forEach(b => { b.style.background = meta.color; });
+}
+
+function renderRadar(probs) {
+  const html = LABELS.map((label, i) => {
+    const pct = Math.round((probs[i] || 0) * 100);
+    const meta = EM[label];
+    const active = label === currentEmotion;
+    return `
+      <div class="radar-row ${active ? 'radar-row--active' : ''}">
+        <span class="radar-label">${meta.emoji} ${label}</span>
+        <div class="radar-track">
+          <div class="radar-fill" style="width:${pct}%;background:${meta.color}${active?'':'88'};"></div>
+        </div>
+        <span class="radar-pct" style="color:${active ? meta.color : 'var(--text-dim)'}">${pct}%</span>
+      </div>`;
+  }).join("");
+  radarBars.innerHTML = html;
+  const topConf = Math.max(...probs) * 100;
+  confHint.textContent = `${topConf.toFixed(0)}% confidence`;
+}
+
+function renderSongs(songs) {
+  if (!songs || songs.length === 0) {
+    emptySongs.style.display = "flex";
+    songList.style.display = "none";
+    trackCount.textContent = "0 tracks";
+    return;
+  }
+  emptySongs.style.display = "none";
+  songList.style.display = "block";
+  trackCount.textContent = `${songs.length} track${songs.length !== 1 ? "s" : ""}`;
+  const meta = EM[currentEmotion] || EM.Neutral;
+
+  songList.innerHTML = songs.map((s, i) => {
+    const name   = esc(s.Name   || "Unknown Track");
+    const artist = esc(s.Artist || "Unknown Artist");
+    const album  = esc(s.Album  || "");
+    const url    = s.SpotifyURL || `https://open.spotify.com/search/${encodeURIComponent((s.Name||"")+" "+(s.Artist||""))}`;
+    return `
+    <li class="song-item" style="animation-delay:${i*30}ms" role="listitem">
+      <div class="song-num" style="color:${meta.color}">${String(i+1).padStart(2,"0")}</div>
+      <div class="song-body">
+        <div class="song-name">${name}</div>
+        <div class="song-sub">
+          <span class="song-artist">${artist}</span>
+          ${album ? `<span class="song-dot">·</span><span class="song-album">${album}</span>` : ""}
+        </div>
+      </div>
+      <a href="${url}"
+         target="_blank" rel="noopener noreferrer"
+         class="spotify-btn"
+         title="Open on Spotify"
+         aria-label="Play ${name} on Spotify">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+        </svg>
+      </a>
+    </li>`;
+  }).join("");
+}
+
+function renderStats(stats) {
+  if (!stats) return;
+  const counts = stats.counts || {};
+  const total = stats.total_frames || 1;
+  const entries = LABELS.map(l => ({ label: l, count: counts[l] || 0 }))
+    .sort((a, b) => b.count - a.count);
+
+  statsGrid.innerHTML = entries.slice(0, 4).map(e => {
+    const pct = Math.round(e.count / total * 100);
+    const meta = EM[e.label];
+    return `
+      <div class="stat-cell">
+        <span class="stat-emoji">${meta.emoji}</span>
+        <span class="stat-name">${e.label}</span>
+        <span class="stat-pct" style="color:${meta.color}">${pct}%</span>
+      </div>`;
+  }).join("");
+
+  const dom = stats.dominant || "Neutral";
+  domVal.textContent = `${EM[dom]?.emoji || ""} ${dom}`;
+  domVal.style.color = EM[dom]?.color || "var(--text-pri)";
+}
+
+function updateTimeline(emotion) {
+  if (moodHistory.length > 0 && moodHistory[moodHistory.length - 1].emotion === emotion) return;
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  moodHistory.push({ time: timeStr, emotion });
+  if (moodHistory.length > 20) moodHistory.shift();
+
+  const emptyMsg = moodTimeline.querySelector(".timeline-empty");
+  if (emptyMsg) emptyMsg.remove();
+
+  const dot = document.createElement("div");
+  dot.className = "timeline-item timeline-item--new";
+  const meta = EM[emotion] || EM.Neutral;
+  dot.innerHTML = `
+    <span class="tl-dot" style="background:${meta.color}"></span>
+    <span class="tl-emoji">${meta.emoji}</span>
+    <span class="tl-emotion" style="color:${meta.color}">${emotion}</span>
+    <span class="tl-time">${timeStr}</span>`;
+  moodTimeline.prepend(dot);
+
+  // Keep max 12 visible
+  const items = moodTimeline.querySelectorAll(".timeline-item");
+  if (items.length > 12) items[items.length - 1].remove();
+}
+
+function updateUptime() {
+  const s = Math.floor((Date.now() - sessionStart) / 1000);
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  uptime.textContent = `${m}:${String(sec).padStart(2,"0")}`;
+}
+
+// ── FPS counter ──────────────────────────────────────────
+function trackFPS() {
+  const now = Date.now();
+  const delta = now - lastFrameTime;
+  lastFrameTime = now;
+  fpsHistory.push(1000 / delta);
+  if (fpsHistory.length > 10) fpsHistory.shift();
+  const avg = fpsHistory.reduce((a, b) => a + b, 0) / fpsHistory.length;
+  fpsBadge.textContent = `${Math.round(avg)} FPS`;
+}
+
+// ── Toast ─────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, duration = 2500) {
+  clearTimeout(toastTimer);
+  toast.textContent = msg;
+  toast.classList.add("toast--visible");
+  toastTimer = setTimeout(() => toast.classList.remove("toast--visible"), duration);
+}
+
+// ── HTML escaping ─────────────────────────────────────────
+function esc(s) {
+  return String(s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ══════════════════════════════════════════════════════════
+//  MAIN POLL LOOP
+// ══════════════════════════════════════════════════════════
+async function poll() {
+  try {
+    const res = await fetch("/api/state");
+    if (!res.ok) return;
+    const data = await res.json();
+
+    const prev = currentEmotion;
+    currentEmotion = data.emotion || "Neutral";
+
+    // Only trigger heavy redraws on emotion change
+    if (currentEmotion !== prev) {
+      applyEmotionTheme(currentEmotion);
+      allSongs = data.songs || [];
+      filteredSongs = songSearch.value
+        ? allSongs.filter(s => (s.Name||"").toLowerCase().includes(songSearch.value.toLowerCase()))
+        : allSongs;
+      renderSongs(filteredSongs);
+      updateTimeline(currentEmotion);
+      if (prev !== "Neutral" || currentEmotion !== "Neutral") {
+        showToast(`${EM[currentEmotion]?.emoji} ${currentEmotion} detected`);
+      }
+    } else if (!allSongs.length && data.songs?.length) {
+      // First load
+      allSongs = data.songs;
+      filteredSongs = allSongs;
+      renderSongs(filteredSongs);
+    }
+
+    renderRadar(data.probs || Array(7).fill(0));
+    renderStats(data.stats);
+    trackFPS();
+
+  } catch (e) { /* silent */ }
+}
+
+// ── Init ──────────────────────────────────────────────────
+applyEmotionTheme("Neutral");
+setInterval(poll, 700);
+setInterval(updateUptime, 1000);
+poll(); // immediate first call
+</script>
+</body>
+</html>
